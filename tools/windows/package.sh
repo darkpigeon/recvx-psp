@@ -39,6 +39,14 @@ rm -rf "$STUB"
     $SOURCES -Wl,--export-all-symbols -o "$APP/host-bin/librecvx-test.dll"
 "$CC" -std=c11 -O2 -Wall -Wextra -Werror -Iinclude -shared -static src/psp/expand.c src/psp/room.c \
     -Wl,--export-all-symbols -o "$APP/host-bin/libroom-assets.dll"
+# The room step cross-checks every room against the original C translation
+# of the decoder (kept verbatim in a comment in expand.c); ship it prebuilt.
+python3 -c 'import sys; sys.path[:0] = [".", "tools"]
+from tools.prepare_psp_assets import reference_source
+sys.stdout.write(reference_source())' > "$OUT/expand-reference.c"
+"$CC" -std=c11 -O2 -shared -static "$OUT/expand-reference.c" -Wl,--export-all-symbols \
+    -o "$APP/host-bin/libexpand-reference.dll"
+rm -f "$OUT/expand-reference.c"
 "$CC" -std=c11 -O3 -static tools/convert_psp_audio.c -o "$APP/host-bin/convert-psp-audio.exe"
 cp "$FFMPEG_WIN/bin/ffmpeg.exe" "$APP/host-bin/"
 

@@ -95,6 +95,49 @@ class DataBuilderTest(unittest.TestCase):
         self.assertEqual(db.check_host(), (None, None))
         self.assertTrue(db.room_selection())
 
+    def test_bundled_helpers_without_compiler(self):
+        """Every helper the steps load comes prebuilt; nothing is compiled at runtime."""
+        if not db.BUNDLED:
+            self.skipTest('source checkout')
+        os.environ['RECVX_HOST_BIN'] = str(db.HOST_BIN)
+        sys.path.insert(0, str(APP / 'tools'))
+        try:
+            from tools import prepare_psp_assets, prepare_psp_audio, prepare_psp_movies, prepare_psp_rooms
+            library = prepare_psp_rooms.decoder('no-such-compiler')
+            reference = prepare_psp_assets.load_reference('no-such-compiler')
+            self.assertTrue(prepare_psp_audio.converter().is_file())
+            self.assertGreater(len(prepare_psp_rooms.room_names()), 100)
+            self.assertTrue(prepare_psp_movies.movie_definitions())
+        finally:
+            del os.environ['RECVX_HOST_BIN']
+        # Same cross-check the room step runs on every room.
+        import ctypes
+        import random
+        source = (Path(__file__).with_name('test_expand.py')).read_text().split('\nlib = ctypes.CDLL')[0]
+        namespace = {}
+        exec(compile(source, 'test_expand.py', 'exec'), namespace)
+        rng = random.Random(0x20184)
+        output = ctypes.create_string_buffer(1 << 20)
+        for _ in range(200):
+            stream = namespace['Stream']()
+            for _ in range(rng.randrange(1, 200)):
+                if not stream.expected or rng.randrange(3) == 0:
+                    stream.literal(rng.randrange(256))
+                else:
+                    distance = rng.randrange(1, min(len(stream.expected), 8191) + 1)
+                    stream.match(distance, rng.randrange(3, 10))
+            packed, expected = stream.finish()
+            compressed = ctypes.create_string_buffer(packed)
+            consumed, written = ctypes.c_size_t(), ctypes.c_size_t()
+            self.assertEqual(library.recvxExpandBounded(compressed, len(packed), output, len(output),
+                                                        ctypes.byref(consumed), ctypes.byref(written)), 0)
+            self.assertEqual(ctypes.string_at(output, written.value), expected)
+            trusted = ctypes.create_string_buffer(len(expected) + 32)
+            ctypes.memset(trusted, 0xa5, len(trusted))
+            self.assertEqual(reference(compressed, ctypes.byref(trusted, 16)), len(expected))
+            self.assertEqual(trusted.raw[16:16 + len(expected)], expected)
+            self.assertEqual(trusted.raw[:16] + trusted.raw[-16:], b'\xa5' * 32)
+
     def test_pipeline_starts(self):
         """Checks pass and real movie conversion starts; the fake movie data then fails."""
         try:

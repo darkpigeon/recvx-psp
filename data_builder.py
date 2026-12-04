@@ -40,7 +40,7 @@ HOST_BIN = ROOT / 'host-bin'
 BUNDLED = (ROOT / 'bundle.json').is_file()
 HOST_LIBRARY = (HOST_BIN / ('librecvx-test' + LIBRARY_SUFFIX)) if BUNDLED else ROOT / 'build/host/librecvx-test.so'
 BUNDLED_HELPERS = ['librecvx-test' + LIBRARY_SUFFIX, 'libroom-assets' + LIBRARY_SUFFIX,
-                   'convert-psp-audio' + EXE_SUFFIX]
+                   'libexpand-reference' + LIBRARY_SUFFIX, 'convert-psp-audio' + EXE_SUFFIX]
 RUNTIME_FILES = ['mkiso.py', 'tools/prepare_psp_movies.py', 'tools/prepare_psp_boot_assets.py',
                  'tools/prepare_psp_assets.py', 'tools/prepare_psp_rooms.py', 'tools/prepare_psp_audio.py',
                  'tools/psp_afs.py', 'tools/psp_movie_mux.py', 'tools/scene_api.py',

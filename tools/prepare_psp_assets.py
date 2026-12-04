@@ -6,6 +6,7 @@ Generated game data and reports live under the ignored build/ directory.
 """
 import argparse
 import ctypes
+import os
 import hashlib
 import json
 from pathlib import Path
@@ -26,17 +27,31 @@ class RoomInfo(ctypes.Structure):
                 ("counts", ctypes.c_uint32 * 14)]
 
 
-def load_reference(compiler):
-    """Compile Clownacy's supplied C translation, preserving it verbatim."""
+LIBRARY_SUFFIX = ".dll" if os.name == "nt" else ".so"
+
+
+def reference_source():
+    """Clownacy's supplied C translation, preserved verbatim, as compilable C."""
     text = (ROOT / "src/ps2/veronica/prog/expand.c").read_text()
     start = text.index("/*typedef struct Expand_State") + 2
     end = text.index("}*/", start) + 1
     code = text[start:end].replace("int Expand(", "int ExpandReference(", 1)
-    target = ROOT / "build/host/libexpand-reference.so"
-    target.parent.mkdir(parents=True, exist_ok=True)
-    subprocess.run([compiler, "-std=c11", "-O2", "-fPIC", "-shared", "-x", "c",
-                    "-", "-o", str(target)],
-                   input="#include <stdbool.h>\n" + code, text=True, check=True)
+    return "#include <stdbool.h>\n" + code
+
+
+def load_reference(compiler):
+    """Load the reference decoder: prebuilt via RECVX_HOST_BIN, else compiled now."""
+    prebuilt = os.environ.get("RECVX_HOST_BIN")
+    if prebuilt:
+        target = Path(prebuilt) / ("libexpand-reference" + LIBRARY_SUFFIX)
+        if not target.is_file():
+            raise FileNotFoundError(f"prebuilt reference decoder missing: {target}")
+    else:
+        target = ROOT / ("build/host/libexpand-reference" + LIBRARY_SUFFIX)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        subprocess.run([compiler, "-std=c11", "-O2", "-fPIC", "-shared", "-x", "c",
+                        "-", "-o", str(target)],
+                       input=reference_source(), text=True, check=True)
     lib = ctypes.CDLL(str(target))
     function = lib.ExpandReference
     function.argtypes = [ctypes.c_void_p, ctypes.c_void_p]
