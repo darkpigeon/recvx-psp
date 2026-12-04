@@ -4,6 +4,10 @@ A port of Resident Evil: Code Veronica X to the PSP based on the matching PS2 de
 
 Place `recvx.iso` (USA) at the root of the repository and run `make assets`, then `make game`. Asset preparation requires host FFmpeg with libx264 and ADS support; use `FFMPEG=/path/to/ffmpeg` if it is outside PATH.
 
+### Data builder (no make needed for assets)
+
+`python3 data_builder.py` opens a window where you pick your USA disc image and an output folder; it creates `data` inside that folder (e.g. pick `PSP/GAME/RECVX` on the memory stick). It runs the same scripts as `make assets`, shows progress, and can be cancelled and resumed (finished movies are reused). From a terminal: `python3 data_builder.py --iso recvx.iso --output /path/to/folder`. It needs Python 3.9+ (with Tkinter for the window), make, a C compiler and FFmpeg with libx264; the PSP toolchain is not needed. Windows users can use the portable build (`RECVX Data Builder.exe`, with Python and FFmpeg included), made on Linux with `tools/windows/package.sh`.
+
 FMVs are converted on the host to PSP H.264 video and native ADPCM audio. Copy the complete `build/psp/data` directory, including `data/movies`, alongside `build/psp/EBOOT.PBP`. See [movie preparation and playback](docs/psp-movie-assets.md) for details and validation limits.
 
 Boot asset preparation includes the complete SYSTEM archive, including the recorded attract demos started by the title screen's idle timer. Older data packages containing only SYSTEM entries 1, 2, 10 and 20 must be refreshed.

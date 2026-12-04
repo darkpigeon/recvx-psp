@@ -26,16 +26,28 @@ def room_names():
     return names
 
 
+LIBRARY_SUFFIX = '.dll' if os.name == 'nt' else '.so'
+
+
 def decoder(host_cc):
+    prebuilt = os.environ.get('RECVX_HOST_BIN')
+    if prebuilt:
+        target = Path(prebuilt) / ('libroom-assets' + LIBRARY_SUFFIX)
+        if not target.is_file():
+            raise FileNotFoundError(f'prebuilt room decoder missing: {target}')
+        return bind_decoder(ctypes.CDLL(str(target)))
     sources = [ROOT / 'src/psp/expand.c', ROOT / 'src/psp/room.c']
     headers = [ROOT / path for path in ['include/psp/expand.h', 'include/psp/room.h',
                'include/psp/abi.h', 'include/ps2/veronica/prog/expand.h']]
-    target = ROOT / 'build/host/libroom-assets.so'
+    target = ROOT / ('build/host/libroom-assets' + LIBRARY_SUFFIX)
     target.parent.mkdir(parents=True, exist_ok=True)
     if not target.exists() or any(p.stat().st_mtime > target.stat().st_mtime for p in sources + headers):
         subprocess.run([host_cc, '-std=c11', '-O2', '-fPIC', '-shared', '-I' + str(ROOT / 'include'),
                         *map(str, sources), '-o', str(target)], check=True)
-    library = ctypes.CDLL(str(target))
+    return bind_decoder(ctypes.CDLL(str(target)))
+
+
+def bind_decoder(library):
     library.recvxExpandBounded.argtypes = [ctypes.c_void_p, ctypes.c_size_t, ctypes.c_void_p,
         ctypes.c_size_t, ctypes.POINTER(ctypes.c_size_t), ctypes.POINTER(ctypes.c_size_t)]
     library.recvxExpandBounded.restype = ctypes.c_int

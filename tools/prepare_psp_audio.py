@@ -7,9 +7,20 @@ import subprocess
 ROOT = Path(__file__).resolve().parents[1]
 
 
+EXE_SUFFIX = '.exe' if os.name == 'nt' else ''
+
+
 def converter():
+    # RECVX_HOST_BIN points at prebuilt helpers (e.g. the Windows data
+    # builder), so asset preparation needs no host compiler.
+    prebuilt = os.environ.get('RECVX_HOST_BIN')
+    if prebuilt:
+        executable = Path(prebuilt) / ('convert-psp-audio' + EXE_SUFFIX)
+        if not executable.is_file():
+            raise FileNotFoundError(f'prebuilt audio converter missing: {executable}')
+        return executable
     source = ROOT / 'tools/convert_psp_audio.c'
-    executable = ROOT / 'build/host/convert-psp-audio'
+    executable = ROOT / ('build/host/convert-psp-audio' + EXE_SUFFIX)
     executable.parent.mkdir(parents=True, exist_ok=True)
     if not executable.exists() or executable.stat().st_mtime < source.stat().st_mtime:
         subprocess.run([os.environ.get('HOST_CC', 'cc'), '-O3', '-std=c11', str(source), '-lm', '-o', str(executable)], check=True)
