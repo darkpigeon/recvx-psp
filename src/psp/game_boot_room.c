@@ -1,3 +1,4 @@
+#include "psp/memlog.h"
 #include <limits.h>
 #include <math.h>
 #include <stdlib.h>
@@ -289,6 +290,7 @@ int recvxGameBootValidateRoomSource(const void *source, size_t size)
 void recvxGameBootRoomPrepare(void)
 {
     size_t size = recvxGameBootSourceRemaining(sys->rdtp);
+    recvxMemlogEvent("room_set", "rdx=%u", sys->rdtsz > 0 ? ((unsigned int)sys->rdtsz + 1023u) / 1024u : 0u);
     if (sys->rdtsz <= 0 || size != (size_t)sys->rdtsz ||
         sys->memp != sys->rdtp + size || recvxGameBootValidateRoomSource(sys->rdtp, size))
         recvxGameBootUnsupported("invalid original room relocation records");
@@ -311,6 +313,11 @@ static size_t bounded_stream(const unsigned char *data, size_t size)
         if ((length & 3) || !span(size, cursor, length)) return 0;
         cursor += length;
     }
+}
+
+void recvxGameBootRoomFinished(void)
+{
+    recvxMemlogRoomEnd();
 }
 
 void recvxGameBootRoomFinishPrepare(void)

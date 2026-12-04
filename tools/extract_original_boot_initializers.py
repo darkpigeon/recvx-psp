@@ -202,6 +202,7 @@ if __name__ == '__main__':
                     '    recvxGameBootRoomFinishPrepare();',
                     '    bhFinishRoomOriginal();',
                     '    if (recvxEngineOriginalFault()) recvxGameBootUnsupported(recvxEngineOriginalFault());',
+                    '    recvxGameBootRoomFinished();',
                     '    recvxGameBootLog("room finished: player=(%f,%f,%f) floor=%d effects=%d arena=%u",',
                     '        plp->px, plp->py, plp->pz, plp->flr_no, rom->eff_n,',
                     '        (unsigned int)(sys->memp - freemem));', '}', '']

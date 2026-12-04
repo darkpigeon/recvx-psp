@@ -11,6 +11,7 @@
 #include <pspkernel.h>
 #include <psppower.h>
 #include "psp/game_boot.h"
+#include "psp/memlog.h"
 #include "psp/original_clock.h"
 #include "ps2/veronica/prog/main.h"
 
@@ -57,6 +58,7 @@ int main(int argc, char **argv)
     RecvxLiveTaskStats perf_tasks={0};
     RecvxBootSkinStats perf_skin={0};RecvxBootChunkStats perf_chunk={0};
     pspDebugScreenInit();
+    recvxMemlogInit(data_directory);
     callback = sceKernelCreateCallback("RECVX Exit", exit_callback, NULL);
     sceKernelRegisterExitCallback(callback);
     clock_result=recvxPlatformSetClockFrequency(333, 333, 166);
@@ -73,6 +75,7 @@ int main(int argc, char **argv)
         recvxGameBootMovieShutdown();
         recvxAudioOutputShutdown();
     } else {
+        recvxMemlogEvent("ready", "arena_setting=%u", 12u * 1024u);
         recvxGameBootLog("render build=%s %s native GE lighting; direct native strips v2; direct skin v1; strip_join=%u",__DATE__,__TIME__,RECVX_GAME_CHUNK_JOIN_MAX);
         recvxGameBootLog("resource ownership: retained room textures; split live source ranges");
         recvxGameBootLog("main thread attributes=%08x; VFPU enabled", (unsigned int)main_thread.attr);
@@ -105,6 +108,7 @@ int main(int argc, char **argv)
                 previous_vblank = vblank;
             }
             recvxPlatformCheckCallbacks();
+            recvxMemlogFrame();
             if(++perf_frames==120){
                 unsigned int now=sceKernelGetSystemTimeLow();
                 RecvxBootRenderStats r=recvxGameBootRenderStats();RecvxBootGuStats g=recvxGameBootGuStats();
@@ -220,6 +224,8 @@ int main(int argc, char **argv)
                 perf_frames=0;perf_tick_us=0;perf_started=sceKernelGetSystemTimeLow();perf_render=r;perf_gu=g;perf_tasks=tasks;
             }
         }
+        recvxMemlogEvent("exit", "fault=%s", recvxGameBootFault() ? "yes" : "no");
+        recvxMemlogFlush();
         recvxGameBootMovieShutdown();
         recvxAudioOutputShutdown();
         recvxGameBootRenderReset();

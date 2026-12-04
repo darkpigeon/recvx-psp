@@ -1,3 +1,4 @@
+#include "psp/memlog.h"
 #include <setjmp.h>
 #include "psp/game_boot_audio.h"
 #include "psp/game_boot_movie.h"
@@ -43,6 +44,8 @@ void recvxGameBootLog(const char *format, ...)
 void recvxGameBootUnsupported(const char *service)
 {
     snprintf(boot_fault, sizeof(boot_fault), "%s", service);
+    recvxMemlogEvent("stop", "service=%s", recvxMemlogWord(boot_fault));
+    recvxMemlogFlush();
     recvxGameBootLog("STOP service=%s task=%08x paused=%08x adv=%d monitor=%u/%u room=%u/%u/%u",
         boot_fault, sys->tk_flg, sys->ts_flg, AdvWork.Mode,
         sys->mn_md0, sys->mn_md1, sys->stg_no, sys->rom_no, sys->rcase);
@@ -54,6 +57,14 @@ void recvxGameBootUnsupported(const char *service)
 
 const char *recvxGameBootFault(void)
 { return boot_fault[0] ? boot_fault : NULL; }
+
+static RecvxMemlogArena arena_usage(void)
+{
+    RecvxMemlogArena usage = {0, 0};
+    if (sys && sys->memp >= freemem) usage.used = (size_t)(sys->memp - freemem);
+    if (sys && sys->endp >= sys->memp) usage.free = (size_t)(sys->endp - sys->memp);
+    return usage;
+}
 
 int recvxGameBootInit(const char *directory, void *arena, size_t size)
 {
@@ -71,6 +82,7 @@ int recvxGameBootInit(const char *directory, void *arena, size_t size)
     sys = &sysp; plp = &ply;
     freemem = (unsigned char *)start; njpmemp = (unsigned char *)end;
     sys->memp = freemem; sys->endp = njpmemp;
+    recvxMemlogSetArenaProbe(arena_usage);
     recvxGameBootEnemyTextureReset();
     recvxGameBootCheckpointReset();
     recvxGameBootRenderReset();

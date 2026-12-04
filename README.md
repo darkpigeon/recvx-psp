@@ -4,6 +4,20 @@ A port of Resident Evil: Code Veronica X to the PSP based on the matching PS2 de
 
 Place `recvx.iso` (USA) at the root of the repository and run `make assets`, then `make game`. Asset preparation requires host FFmpeg with libx264 and ADS support; use `FFMPEG=/path/to/ffmpeg` if it is outside PATH.
 
+### Memory log
+
+The game writes `memory.log` beside `EBOOT.PBP` (next to `boot.log`). Each line records the heap
+in use, the heap's size and its all-time peak, free kernel memory outside the heap, and the
+original engine arena, tagged with the current room. Lines are written at each room load
+(begin and end, with load time and the room file's size), at movies, every 10 seconds of
+play, when memory runs low, on a fault and on exit. A room load is written out before the room
+is read, so a crash during a load still shows which room it was. The file keeps earlier sessions
+and moves to `memory.old.log` after 1 MiB.
+
+Summarize it with `python3 tools/memlog_report.py memory.log` (add `--all` for every session or
+`--csv rooms.csv` for a table). The report lists peaks, a per-room table, and an estimate of
+whether the same run would fit in a PSP-1000's 24 MiB of user memory.
+
 ### Data builder (no make needed for assets)
 
 `python3 data_builder.py` opens a window where you pick your USA disc image and an output folder; it creates `data` inside that folder (e.g. pick `PSP/GAME/RECVX` on the memory stick). It runs the same scripts as `make assets`, shows progress, and can be cancelled and resumed (finished movies are reused). From a terminal: `python3 data_builder.py --iso recvx.iso --output /path/to/folder`. It needs Python 3.9+ (with Tkinter for the window), make, a C compiler and FFmpeg with libx264; the PSP toolchain is not needed. Windows users can use the portable build (`RECVX Data Builder.exe`, with Python and FFmpeg included), made on Linux with `tools/windows/package.sh`.

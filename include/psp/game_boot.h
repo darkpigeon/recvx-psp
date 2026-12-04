@@ -46,6 +46,8 @@ void recvxGameBootRoomPrepare(void);
 void recvxGameBootEnemyTextureReset(void);
 NJS_TEXLIST **recvxGameBootEnemyTextureSlot(unsigned int enemy,unsigned int version,unsigned int texture);
 void recvxGameBootRoomFinishPrepare(void);
+/* After the original bhFinishRoom: the room is fully loaded. */
+void recvxGameBootRoomFinished(void);
 int recvxGameBootValidateMotionStream(const unsigned char *data, size_t size);
 int recvxGameBootValidateMaskSource(const unsigned char *data, size_t size,
                                   const uint32_t *vertices, unsigned int models);

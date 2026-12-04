@@ -30,6 +30,9 @@ jobs:
       - name: Build
         run: make game -j"$(nproc)"
 
+      - name: Test the memory logger and its report tool
+        run: python3 tests/memlog_test.py
+
       - uses: actions/upload-artifact@v5
         with:
           name: EBOOT

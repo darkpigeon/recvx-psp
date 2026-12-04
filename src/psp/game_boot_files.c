@@ -1,3 +1,4 @@
+#include "psp/memlog.h"
 #include <stdio.h>
 #include <stdint.h>
 #include <string.h>
@@ -192,8 +193,21 @@ int GetIsoFileSize(char *name)
 { char path[512]; iso_path(path, sizeof(path), name); return file_size(path); }
 int GetFileSize(char *name)
 { return GetIsoFileSize(name); }
+static int room_digit(char c) { return c >= '0' && c <= '9'; }
 int RequestReadIsoFile(char *name, void *destination)
-{ char path[512]; iso_path(path, sizeof(path), name); return read_file(path, destination); }
+{
+    char path[512];
+    iso_path(path, sizeof(path), name);
+    /* Mark the start of a room load before its file is read and expanded. */
+    if (strlen(name) == 11 && (name[0] | 32) == 'r' && (name[1] | 32) == 'm' && name[2] == '_' &&
+        room_digit(name[3]) && room_digit(name[4]) && room_digit(name[5]) && room_digit(name[6])) {
+        int size = file_size(path);
+        recvxMemlogRoomBegin((unsigned int)(name[3] - '0'),
+            (unsigned int)((name[4] - '0') * 10 + (name[5] - '0')), (unsigned int)(name[6] - '0'),
+            size > 0 ? (size_t)size : 0u);
+    }
+    return read_file(path, destination);
+}
 
 void DeletePartition(unsigned int partition)
 {

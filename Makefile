@@ -176,7 +176,7 @@ SOURCES := $(BOOT_ENEMY_OBJECTS) src/psp/game_boot_enemy.c src/psp/game_main.c s
 	src/psp/engine_original_clock_psp.c src/psp/engine_original_math.c \
 	src/psp/engine_original_object.c src/psp/game_boot_effect.c \
 	src/psp/game_boot_player.c src/psp/game_boot_player_pitch.c src/psp/game_boot_wall.c src/psp/game_boot_wall_geometry.c src/psp/game_boot_player_head.c src/psp/game_boot_world_control.c src/psp/game_boot_visibility.c src/psp/game_boot_light.c src/psp/game_boot_overlay.c src/psp/game_boot_player_action.c src/psp/game_boot_player_remaining.c src/psp/game_boot_game_remaining.c src/psp/game_boot_player_collision.c src/psp/player_asset.c src/ps2/veronica/prog/ps2_NaMem.c \
-	src/psp/game_boot_room.c src/psp/expand.c src/psp/room.c src/psp/event_data.c \
+	src/psp/game_boot_room.c src/psp/memlog.c src/psp/expand.c src/psp/room.c src/psp/event_data.c \
 	src/psp/engine_original_effect.c src/psp/game_boot_mask.c src/psp/game_boot_mask_anim.c src/psp/game_boot_event.c src/psp/game_boot_event_control.c src/psp/game_boot_event_inventory.c src/psp/game_boot_event_conditions.c src/psp/game_boot_event_effect.c src/psp/game_boot_event_screen.c src/psp/game_boot_event_camera.c src/psp/game_boot_event_sound.c src/psp/game_boot_message_control.c src/psp/game_boot_effect_control.c src/psp/event_core.c src/ps2/veronica/prog/Motion.c \
 	src/psp/engine_original_effect_init.c src/ps2/veronica/prog/binfunc.c \
 	src/ps2/veronica/prog/camera.c src/psp/engine_original_matrix_cpu.c \
@@ -675,7 +675,7 @@ HOST_BOOT_SOURCES := build/host/game_boot_save_screens_original.c src/psp/game_b
 	src/psp/engine_original_clock_psp.c src/psp/engine_original_math.c \
 	src/psp/engine_original_object.c src/psp/game_boot_effect.c \
 	src/psp/game_boot_player.c src/psp/game_boot_player_pitch.c src/psp/game_boot_wall.c src/psp/game_boot_wall_geometry.c src/psp/game_boot_player_head.c src/psp/game_boot_world_control.c src/psp/game_boot_visibility.c src/psp/game_boot_light.c src/psp/game_boot_overlay.c src/psp/game_boot_player_action.c src/psp/game_boot_player_remaining.c src/psp/game_boot_game_remaining.c src/psp/game_boot_player_collision.c src/psp/player_asset.c src/ps2/veronica/prog/ps2_NaMem.c \
-	src/psp/game_boot_room.c src/psp/expand.c src/psp/room.c src/psp/event_data.c \
+	src/psp/game_boot_room.c src/psp/memlog.c src/psp/expand.c src/psp/room.c src/psp/event_data.c \
 	src/psp/engine_original_effect.c src/psp/game_boot_mask.c src/psp/game_boot_mask_anim.c src/psp/game_boot_event.c src/psp/game_boot_event_control.c src/psp/game_boot_event_inventory.c src/psp/game_boot_event_conditions.c src/psp/game_boot_event_effect.c src/psp/game_boot_event_screen.c src/psp/game_boot_event_camera.c src/psp/game_boot_event_sound.c src/psp/game_boot_message_control.c src/psp/game_boot_effect_control.c src/psp/event_core.c src/ps2/veronica/prog/Motion.c \
 	src/psp/engine_original_effect_init.c src/ps2/veronica/prog/binfunc.c \
 	src/ps2/veronica/prog/camera.c src/psp/engine_original_matrix_cpu.c \

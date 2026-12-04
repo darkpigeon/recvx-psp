@@ -1,3 +1,4 @@
+#include "psp/memlog.h"
 #include <errno.h>
 #include <limits.h>
 #include <malloc.h>
@@ -312,8 +313,8 @@ static int decode_locked(void *pixels,uint64_t *timestamp)
 /* SAS and MPEG both enter firmware codec services. Keep initialization,
    synthesis, decoding and teardown mutually exclusive, including failures. */
 void recvxGameBootMoviePspClose(void)
-{recvxAudioLock();close_locked();recvxAudioUnlock();}
+{recvxAudioLock();close_locked();recvxAudioUnlock();recvxMemlogMovieEnd();}
 int recvxGameBootMoviePspOpen(const char *path)
-{recvxAudioLock();int result=open_locked(path);recvxAudioUnlock();return result;}
+{recvxAudioLock();int result=open_locked(path);recvxAudioUnlock();recvxMemlogMovieBegin(path,result);return result;}
 int recvxGameBootMoviePspDecode(void *pixels,uint64_t *timestamp)
 {recvxAudioLock();int result=decode_locked(pixels,timestamp);recvxAudioUnlock();return result;}
