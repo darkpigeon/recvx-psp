@@ -6,11 +6,10 @@ on:
   workflow_dispatch:
 
 env:
-  # Toolchains for the Windows data builder. FFmpeg uses BtbN's rolling
-  # "latest" GPL build (needs libx264); the others are pinned.
+  # Toolchains for the Windows data builder (pinned). FFmpeg comes from BtbN's
+  # GPL builds (needs libx264); see the download step.
   LLVM_MINGW_URL: https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz
   PYTHON_WIN_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
-  FFMPEG_WIN_URL: https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip
   PSPDEV_URL: https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz
 
 jobs:
@@ -49,12 +48,20 @@ jobs:
         run: python3 tests/data_builder_test.py
 
       - name: Download toolchain, Python and FFmpeg
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           mkdir -p "$RUNNER_TEMP/win"
           cd "$RUNNER_TEMP/win"
           curl -sSfL "$LLVM_MINGW_URL" | tar -xJ
           curl -sSfL "$PYTHON_WIN_URL" | tar -xz
-          curl -sSfL -o ffmpeg.zip "$FFMPEG_WIN_URL"
+          # BtbN rebuilds daily and "latest" is briefly empty while it uploads;
+          # fall back to the newest dated autobuild that has the file.
+          if ! gh release download latest -R BtbN/FFmpeg-Builds -p 'ffmpeg-master-latest-win64-gpl.zip' -O ffmpeg.zip; then
+            for tag in $(gh release list -R BtbN/FFmpeg-Builds -L 10 --json tagName -q '.[].tagName' | grep '^autobuild-'); do
+              gh release download "$tag" -R BtbN/FFmpeg-Builds -p 'ffmpeg-N-*-win64-gpl.zip' -O ffmpeg.zip && echo "FFmpeg from $tag" && break
+            done
+          fi
           unzip -q ffmpeg.zip && rm ffmpeg.zip
           echo "LLVM_MINGW=$(ls -d "$PWD"/llvm-mingw-*)" >> "$GITHUB_ENV"
           echo "PYTHON_WIN=$PWD/python" >> "$GITHUB_ENV"
