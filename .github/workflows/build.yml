@@ -18,7 +18,7 @@ jobs:
     name: EBOOT.PBP
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -31,7 +31,7 @@ jobs:
       - name: Build
         run: make game -j"$(nproc)"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: EBOOT
           path: build/psp/EBOOT.PBP
@@ -41,7 +41,7 @@ jobs:
     name: Windows data builder
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
         with:
           submodules: recursive
 
@@ -64,7 +64,7 @@ jobs:
         run: tools/windows/package.sh build/windows
 
       # The artifact download is itself a zip, so upload the folder, not our zip.
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v5
         with:
           name: RECVX-Data-Builder-win64
           path: build/windows/RECVX-Data-Builder/
@@ -78,9 +78,9 @@ jobs:
       PY: bundle\runtime\python.exe
       DATA_BUILDER_DIR: bundle\app
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v5
         with:
           name: RECVX-Data-Builder-win64
           path: bundle
@@ -88,6 +88,7 @@ jobs:
       - name: Helper library tests (bundled Python and DLL)
         shell: pwsh
         run: |
+          New-Item -ItemType Directory -Force build\host | Out-Null  # test_room.py writes temp files here
           foreach ($test in 'expand', 'room', 'scene', 'mesh', 'texture', 'player') {
             & $env:PY "tests\test_$test.py" bundle\app\host-bin\librecvx-test.dll
             if ($LASTEXITCODE) { exit $LASTEXITCODE }
