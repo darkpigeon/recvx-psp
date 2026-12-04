@@ -1,0 +1,113 @@
+name: Build
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # Toolchains for the Windows data builder. FFmpeg uses BtbN's rolling
+  # "latest" GPL build (needs libx264); the others are pinned.
+  LLVM_MINGW_URL: https://github.com/mstorsjo/llvm-mingw/releases/download/20261202/llvm-mingw-20261202-ucrt-ubuntu-22.04-x86_64.tar.xz
+  PYTHON_WIN_URL: https://github.com/astral-sh/python-build-standalone/releases/download/20261201/cpython-3.13.18%2B20261201-x86_64-pc-windows-msvc-install_only_stripped.tar.gz
+  FFMPEG_WIN_URL: https://github.com/BtbN/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip
+  PSPDEV_URL: https://github.com/pspdev/pspdev/releases/latest/download/pspdev-ubuntu-latest-x86_64.tar.gz
+
+jobs:
+  eboot:
+    name: EBOOT.PBP
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Install the PSP toolchain
+        run: |
+          curl -sSfL "$PSPDEV_URL" | tar -xz -C "$RUNNER_TEMP"
+          echo "PSPDEV=$RUNNER_TEMP/pspdev" >> "$GITHUB_ENV"
+          echo "$RUNNER_TEMP/pspdev/bin" >> "$GITHUB_PATH"
+
+      - name: Build
+        run: make game -j"$(nproc)"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: EBOOT
+          path: build/psp/EBOOT.PBP
+          if-no-files-found: error
+
+  data-builder-windows:
+    name: Windows data builder
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+
+      - name: Test the data builder on Linux
+        run: python3 tests/data_builder_test.py
+
+      - name: Download toolchain, Python and FFmpeg
+        run: |
+          mkdir -p "$RUNNER_TEMP/win"
+          cd "$RUNNER_TEMP/win"
+          curl -sSfL "$LLVM_MINGW_URL" | tar -xJ
+          curl -sSfL "$PYTHON_WIN_URL" | tar -xz
+          curl -sSfL -o ffmpeg.zip "$FFMPEG_WIN_URL"
+          unzip -q ffmpeg.zip && rm ffmpeg.zip
+          echo "LLVM_MINGW=$(ls -d "$PWD"/llvm-mingw-*)" >> "$GITHUB_ENV"
+          echo "PYTHON_WIN=$PWD/python" >> "$GITHUB_ENV"
+          echo "FFMPEG_WIN=$(ls -d "$PWD"/ffmpeg-*-win64-gpl)" >> "$GITHUB_ENV"
+
+      - name: Package
+        run: tools/windows/package.sh build/windows
+
+      # The artifact download is itself a zip, so upload the folder, not our zip.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: RECVX-Data-Builder-win64
+          path: build/windows/RECVX-Data-Builder/
+          if-no-files-found: error
+
+  test-windows:
+    name: Test data builder on Windows
+    needs: data-builder-windows
+    runs-on: windows-latest
+    env:
+      PY: bundle\runtime\python.exe
+      DATA_BUILDER_DIR: bundle\app
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: RECVX-Data-Builder-win64
+          path: bundle
+
+      - name: Helper library tests (bundled Python and DLL)
+        shell: pwsh
+        run: |
+          foreach ($test in 'expand', 'room', 'scene', 'mesh', 'texture', 'player') {
+            & $env:PY "tests\test_$test.py" bundle\app\host-bin\librecvx-test.dll
+            if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          }
+
+      - name: Movie muxer tests
+        shell: pwsh
+        run: |
+          & $env:PY -m unittest -v tests.prepare_psp_movies_test -k test_timestamps -k test_sector_mux `
+            -k test_bad_access_units -k test_native_frame_tables -k test_original_pcm_wrapper
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Data builder tests (bundled FFmpeg and helpers)
+        shell: pwsh
+        run: |
+          & $env:PY tests\data_builder_test.py
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+
+      - name: Tk window opens
+        shell: pwsh
+        run: |
+          & $env:PY -c "import tkinter; root = tkinter.Tk(); root.update(); print('Tk', tkinter.TkVersion); root.destroy()"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
